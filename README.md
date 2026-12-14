@@ -24,7 +24,7 @@ Data never leaves the browser: there is no backend and no account.
 
 ## Tech stack
 
-React 19 · TypeScript · Vite · Zustand · Dexie (IndexedDB) · Zod · React Router · i18next · dnd-kit · vite-plugin-pwa (Workbox)
+React 19 · TypeScript · Vite · Zustand · Dexie (IndexedDB) · Zod · i18next · dnd-kit · vite-plugin-pwa (Workbox)
 
 Quality: Vitest + Testing Library, Playwright, oxlint (type-aware), stylelint, `tsc -b`. Hosting: GitHub Pages via GitHub Actions.
 
@@ -32,8 +32,8 @@ Quality: Vitest + Testing Library, Playwright, oxlint (type-aware), stylelint, `
 
 - **Spec-driven development with [OpenSpec](https://github.com/Fission-AI/OpenSpec).** Every feature starts as a change proposal with design, delta specs and tasks. Current requirements live in [`openspec/specs/`](openspec/specs); about 50 completed changes are kept in [`openspec/changes/archive/`](openspec/changes/archive) as a decision trail.
 - **Architecture decisions** are recorded as [ADRs](docs/adr), for example [local-first on GitHub Pages](docs/adr/0001-static-local-first-github-pages.md) and [versioned backups](docs/adr/0002-indexeddb-and-versioned-backups.md).
-- **Layered feature module.** `src/features/project-board` is split into `domain → application → infrastructure / state → presentation`; [`scripts/check-architecture.mjs`](scripts/check-architecture.mjs) fails the build on imports that break the layering.
-- **One quality gate.** `npm run check` runs lint, type checks, the architecture check, unit and component tests, a production build and Playwright end-to-end tests (offline reopen, service-worker updates, drag and drop, backup round trips, several viewports). The same command runs in the pre-push hook and in CI; a pull request merges only when it passes.
+- **Layered feature module.** `src/features/project-board` is split into `domain → application → infrastructure / state → presentation`; [`scripts/check-architecture.mjs`](scripts/check-architecture.mjs) fails `npm run check` on imports that break the layering.
+- **One quality gate.** `npm run check` runs lint, type checks, the architecture check, unit and component tests, a production build and Playwright end-to-end tests (offline reopen, service-worker updates, drag and drop, backup round trips, several viewports). The same command runs in the pre-push hook and as the required CI check for every pull request.
 - **AI agents with guardrails.** Claude Code and Codex implement changes in separate worktrees and pull requests. Each PR gets a clean-context review and a second review by a model from another family. Changes to risky paths (storage schema, backup format, service worker, CI, agent rules) are listed by [`scripts/risk-paths.mjs`](scripts/risk-paths.mjs) and need a human `human-approved` label before merge. Agent rules: [`AGENTS.md`](AGENTS.md), [`REVIEW.md`](REVIEW.md).
 
 ## Repository map

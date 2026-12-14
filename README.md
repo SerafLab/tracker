@@ -1,102 +1,79 @@
-# EasyTrack — трекер личных проектов
+# EasyTrack
 
-Пет-проект для изучения полного цикла разработки с AI-инструментами и SDD на примере OpenSpec: от product discovery до опубликованных веб- и мобильных приложений.
+An offline-first PWA for tracking personal projects on kanban boards: flat hunting, renovations, paperwork — anything with stages, agreements and next steps.
 
-Продукт помогает видеть этапы личных дел, сохранять договорённости и следующие шаги в заметках. Первый проверочный сценарий — поиск квартиры.
+**[Live demo](https://seraflab.github.io/tracker/)** · [Русская версия](README.ru.md)
 
-## Текущее состояние
+![EasyTrack board on desktop](docs/screenshots/board-desktop.png)
 
-Реализованы каталог проектов, доска статусов и карточки с локальным хранением в IndexedDB. EasyTrack можно установить как PWA; после первой онлайн-загрузки приложение повторно открывается и сохраняет локальные изменения без сети.
+<img src="docs/screenshots/board-mobile.png" alt="EasyTrack board on a phone" width="260">
 
-## Документация
+EasyTrack is a pet project built to practise the full product cycle with AI coding agents and spec-driven development: from product discovery and design to a published, installable app with a strict quality gate.
 
-- [Видение продукта](docs/product/vision.md) — проблема, пользователь, словарь, MVP и критерии готовности.
-- [Этапы развития](docs/product/roadmap.md) — порядок выпусков и последующих возможностей.
-- [Границы продукта](docs/product/non-goals.md) — что не входит в первую версию.
-- [Гипотезы](docs/product/assumptions.md) — непроверенные предположения и открытые вопросы.
-- [Технический план](docs/technical-plan.md) — согласованные технические решения, требования к платформам, проверки и процесс выпуска.
-- [PWA release checklist](docs/release-checklist.md) — физическая приёмка установленного приложения на iPhone и Android и release record.
-- [План ручной визуальной проверки](docs/manual-visual-qa.md) — сценарии responsive и accessibility-приёмки с шаблоном фиксации результатов.
+## Features
 
-## Первая версия
+- **Projects and boards.** A catalogue of projects; each project is a board with its own statuses (or a preset status set) and cards.
+- **Cards with history.** Description with clickable links, a dated note history for agreements and next steps, *important* / *urgent* flags that order the column.
+- **Drag and drop** for cards on desktop and touch, with keyboard and menu alternatives.
+- **Offline and installable.** Data lives in IndexedDB; after the first visit the app opens and saves changes without a network. Updates are offered, never forced.
+- **Backup and restore** of all data to a versioned JSON file, validated before it replaces anything.
+- **English and Russian** interface, two colour themes, responsive from 320 px phones to desktop.
+- **Agent tools.** The board exposes typed [WebMCP](https://developer.chrome.com/docs/ai/webmcp/imperative-api) tools, so an AI agent in a supporting browser can read and edit cards in the open tab.
 
-Личное веб-приложение с несколькими проектами, досками статусов и карточками. Карточки содержат текст, ссылки, и историю заметок; следующий шаг и срок записываются в заметке.
+Data never leaves the browser: there is no backend and no account.
 
-После первоначальной загрузки приложение должно работать без интернета. В MVP предусмотрены ручная резервная копия и восстановление. Подробные границы и условия готовности описаны в vision.
+## Tech stack
 
-Использование установленного приложения с телефона обязательно. Проверяются актуальный Chrome на компьютере, реальных iPhone и Android, а также Safari на реальном iPhone; фактические версии записываются для каждого выпуска.
+React 19 · TypeScript · Vite · Zustand · Dexie (IndexedDB) · Zod · React Router · i18next · dnd-kit · vite-plugin-pwa (Workbox)
 
-## Подход к разработке
+Quality: Vitest + Testing Library, Playwright, oxlint (type-aware), stylelint, `tsc -b`. Hosting: GitHub Pages via GitHub Actions.
 
-- GitHub — основной репозиторий и история проекта.
-- Небольшие изменения с проверяемым поведением.
-- Спецификации и предложения изменений хранятся в репозитории и ведутся с помощью OpenSpec.
-- ADR создаются для значимых и труднообратимых технических решений.
+## How it is built
 
-Первое изменение OpenSpec описывает публикацию минимального каркаса на GitHub Pages. Значимые технические решения фиксируются в `docs/adr/`; последующие продуктовые возможности ещё не реализованы.
+- **Spec-driven development with [OpenSpec](https://github.com/Fission-AI/OpenSpec).** Every feature starts as a change proposal with design, delta specs and tasks. Current requirements live in [`openspec/specs/`](openspec/specs); about 50 completed changes are kept in [`openspec/changes/archive/`](openspec/changes/archive) as a decision trail.
+- **Architecture decisions** are recorded as [ADRs](docs/adr), for example [local-first on GitHub Pages](docs/adr/0001-static-local-first-github-pages.md) and [versioned backups](docs/adr/0002-indexeddb-and-versioned-backups.md).
+- **Layered feature module.** `src/features/project-board` is split into `domain → application → infrastructure / state → presentation`; [`scripts/check-architecture.mjs`](scripts/check-architecture.mjs) fails the build on imports that break the layering.
+- **One quality gate.** `npm run check` runs lint, type checks, the architecture check, unit and component tests, a production build and Playwright end-to-end tests (offline reopen, service-worker updates, drag and drop, backup round trips, several viewports). The same command runs in the pre-push hook and in CI; a pull request merges only when it passes.
+- **AI agents with guardrails.** Claude Code and Codex implement changes in separate worktrees and pull requests. Each PR gets a clean-context review and a second review by a model from another family. Changes to risky paths (storage schema, backup format, service worker, CI, agent rules) are listed by [`scripts/risk-paths.mjs`](scripts/risk-paths.mjs) and need a human `human-approved` label before merge. Agent rules: [`AGENTS.md`](AGENTS.md), [`REVIEW.md`](REVIEW.md).
 
-## Локальный запуск
+## Repository map
 
-Требуется Node.js 24 LTS (версия указана в `.nvmrc`).
+| Path | Contents |
+|---|---|
+| [`src/`](src) | Application code: `app/` (shell, PWA, backup, settings, WebMCP), `features/project-board/` (the domain), `ui/` (shared components), `i18n/` |
+| [`e2e/`](e2e) | Playwright end-to-end tests |
+| [`scripts/`](scripts) | Architecture, contrast and risk-path checks, review helpers |
+| [`openspec/`](openspec) | Current specs and the archive of completed changes |
+| [`docs/`](docs) | Product vision and roadmap, ADRs, technical plan, design QA records, agent notes |
+| `PRODUCT.md`, `DESIGN.md` | Product context and the implemented design system (read by the design skill) |
+| `GLOSSARY.md` | Domain vocabulary |
+| `AGENTS.md`, `REVIEW.md` | Rules for AI agents and for code review |
+
+## Getting started
+
+Requires Node.js 24 (see `.nvmrc`).
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Production-сборку можно проверить локально:
+Production build and preview (the app is served under `/tracker/`):
 
 ```bash
 npm run build
 npm run preview
 ```
 
-Vite собирает приложение для пути `/tracker/`, поэтому локальный preview открывается по адресу, который выводит команда (обычно `http://localhost:4173/tracker/`).
-
-## Установка и локальные данные
-
-EasyTrack можно установить как самостоятельное приложение после первой онлайн-загрузки. В Chrome и совместимых браузерах используйте пункт установки приложения; на iPhone и iPad — **Поделиться → На экран «Домой»**.
-
-Данные остаются локальными для браузера или установленного приложения. Они не синхронизируются между устройствами и могут быть удалены при очистке данных сайта. На iPhone/iPad установленный EasyTrack имеет отдельное хранилище от Safari: проекты, созданные в Safari до установки, не переносятся автоматически. Устанавливайте приложение до создания первых важных проектов. Установка не заменяет резервную копию: в настройках («шестерёнка») можно выгрузить все данные в файл и восстановить их из него с полной заменой текущих данных. Так проекты, созданные в Safari, переносятся в установленное приложение: выгрузите копию в Safari, установите приложение и восстановите её там. Резервную копию нужно делать вручную; автоматической копии нет.
-
-Тестовые резервные копии для ручной проверки восстановления создаёт `npm run fixtures:backup` в `fixtures/backup/`: `edge-cases.json` (длинные тексты, 15 колонок, до 200 заметок), `volume.json` (2000 карточек, 10000 заметок) и `rejected-*.json`, которые восстановление должно отклонить.
-
-## Публикация на GitHub Pages
-
-Агент отправляет готовую ветку и создаёт PR в `main`. После обязательной проверки `check` PR сливается методом squash без нового запроса разработчику: через GitHub auto-merge, если включена настройка **Allow auto-merge**, либо агентом после результата CI. Workflow `deploy-pages.yml` затем автоматически собирает `dist`, публикует его на `https://seraflab.github.io/tracker/` и проверяет адрес после deploy. Источник Pages — **GitHub Actions** в **Settings → Pages → Build and deployment → Source**.
-
-## Проверка доски проектов перед релизом
-
-Перед первым локальным PWA gate после `npm ci` установите Chromium для Playwright, затем запустите полный набор проверок:
+Full check, as in CI (install Chromium for Playwright once):
 
 ```bash
 npx playwright install chromium
 npm run check
 ```
 
-Если проверки запускаются параллельно в нескольких рабочих деревьях, задайте каждому свой порт: `E2E_PORT=4391 npm run check`. Занятый порт приводит к явной ошибке, а не к подключению к чужому серверу. При сбое trace и отчёт лежат в `test-results/` и `playwright-report/` (`npx playwright show-report`); в GitHub Actions — в артефакте `browser-diagnostics-<run>-<attempt>`. Порядок разбора — в [правилах тестирования](docs/agents/rules/testing.md) и [отчёте о стабильности тестов](docs/agents/test-reliability.md).
+To run checks in parallel worktrees, give each its own port: `E2E_PORT=4391 npm run check`.
 
-`npm run check` сначала выполняет статические проверки — `npm run lint` (oxlint для TS/JS, stylelint для CSS) и `npm run typecheck` (`tsc -b`), — затем создаёт production-сборку и выполняет архитектурные, unit/RTL и browser-level проверки, включая сценарий двух проектов, изменения порядка статусов, переименования и переноса карточки, повторное открытие доски, offline reopen и подтверждаемое обновление.
+## License
 
-После публикации пройдите следующий чеклист на GitHub Pages:
-
-1. Откройте приложение на узком экране или в эмуляции мобильного устройства. Убедитесь, что отображается пустой каталог и доступно создание проекта.
-2. Создайте проект «Поиск квартиры», затем статусы «Найдено» и «Договорились о просмотре». Убедитесь, что второй статус добавлен справа, а кнопка перемещения влево меняет их порядок.
-3. В «Найдено» создайте карточку «Квартира у парка», переименуйте её в «Квартира с балконом» и перенесите в «Договорились о просмотре». Убедитесь, что карточка исчезла из исходного статуса и добавилась в конец целевого.
-4. Создайте второй проект «Паспорт». Проверьте, что в нём не видны статусы и карточки проекта «Поиск квартиры», затем вернитесь в первый проект через каталог.
-5. Перезагрузите страницу. Убедитесь, что снова открыта последняя выбранная доска, а проекты, порядок статусов и карточка сохранены.
-6. На узком экране прокрутите доску по горизонтали и убедитесь, что у каждой колонки доступны создание, переименование, изменение порядка и перенос карточки через обычные элементы формы — без drag-and-drop.
-7. Если какой-либо шаг не проходит, зафиксируйте браузер, устройство, URL и наблюдаемое поведение в issue до закрытия change.
-
-Для PWA после первой онлайн-загрузки установите EasyTrack, создайте тестовый проект, закройте приложение, отключите сеть и откройте его снова. Убедитесь, что проект доступен, изменение сохраняется после ещё одного офлайн-перезапуска, а внешние ссылки без сети не обещают доступности.
-
-### Удаление проектов
-
-Откройте меню проекта в каталоге или меню «⋯» действий проекта на его доске и выберите «Удалить проект». Подтверждение показывает название и количество статусов и карточек. Удаление окончательно убирает проект со всеми статусами, карточками и заметками, в том числе офлайн; восстановления нет. После удаления открытой доски появится каталог, а после последнего проекта — его пустое состояние. Остальные проекты сохраняются.
-
-
-## Агентный навык EasyTrack
-
-Репозиторий содержит [`$easytrack`](.agents/skills/easytrack/SKILL.md) для работы с карточками через native WebMCP в поддерживаемом внутреннем браузере. Установка skill не подтверждает готовность task-интеграции: агент сначала проверяет фактически зарегистрированные инструменты, сессию и состояние хранилища. Обычный stdio MCP-сервер для этого workflow не требуется.
-
-В чате этого проекта вызовите `$easytrack` и попросите показать проекты. Для чатов с другой рабочей папкой и пользовательского walkthrough следуйте [инструкции подключения](docs/agents/easytrack-skill.md). Репозиторий не устанавливает пользовательские навыки, не меняет глобальные настройки и не создаёт новые чаты автоматически.
+[MIT](LICENSE)

@@ -2,6 +2,8 @@
 
 Initial loopback status: **FAILED**. Native WebMCP alternative: **PASS on production**, detailed below; actual task integration is pending. This records a real Codex internal-browser experiment, not a localhost substitute. No MCP task operations were implemented or advertised.
 
+The experiment pages and the relay were removed after the gate; the shipped integration is described in [mcp-integration.md](mcp-integration.md). Commits `5159b6b` and `ae3dd32` keep their code.
+
 ## Environment and published prerequisite
 
 - Production origin: `https://seraflab.github.io`, document `/tracker/mcp-transport-probe.html`.

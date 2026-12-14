@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
 const styles = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
@@ -57,13 +57,9 @@ function literals(css) {
 const isGreen = rgb => { const { chroma, hue } = oklch(rgb); return chroma > .01 && hue >= 100 && hue <= 200 }
 
 await test('no green literal colours remain outside the theme token blocks', () => {
-  const dir = new URL('../src/dev/', import.meta.url)
-  const files = [['src/styles.css', styles], ...readdirSync(dir).filter(name => name.endsWith('.css')).map(name => [`src/dev/${name}`, readFileSync(new URL(name, dir), 'utf8')])]
-  for (const [name, css] of files) {
-    const rules = css.replace(/:root(\[data-theme="green"\])? \{[^}]*\}/g, '')
-    const offenders = literals(rules).filter(([, rgb]) => isGreen(rgb)).map(([text]) => text)
-    assert.deepEqual(offenders, [], `${name} has green literals outside theme tokens`)
-  }
+  const rules = styles.replace(/:root(\[data-theme="green"\])? \{[^}]*\}/g, '')
+  const offenders = literals(rules).filter(([, rgb]) => isGreen(rgb)).map(([text]) => text)
+  assert.deepEqual(offenders, [], 'src/styles.css has green literals outside theme tokens')
 })
 
 await test('the green detector flags theme greens but not shared neutral or warm colours', () => {
